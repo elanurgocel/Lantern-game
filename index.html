@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fener: Karanlık Mağara</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b0d17; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
+    /* İç çözünürlük 320x180; görüntü boyutunu tam sayı katıyla src/engine/ekran.js ayarlar. */
+    #oyun {
+      width: 320px; height: 180px;
+      /* Sıra önemli: desteklenen SON bildirim geçerli olur; pixelated en sonda. */
+      image-rendering: crisp-edges;
+      image-rendering: pixelated;
+      background: #0b0d17;
+      outline: none;
+    }
+    #uyari {
+      display: none;
+      position: fixed; left: 0; right: 0; top: 0;
+      padding: 16px; box-sizing: border-box;
+      background: #3a1020; color: #f4f4f4;
+      font: 16px/1.4 monospace; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="oyun" width="320" height="180" tabindex="0"></canvas>
+  <div id="uyari" role="alert"></div>
+  <noscript>Bu oyun JavaScript gerektirir.</noscript>
+  <!-- Modül olmayan küçük betik: sayfa file:// ile açılırsa ya da modül yüklenemezse ipucu gösterir. -->
+  <script>
+    function fenerUyariGoster() {
+      var kutu = document.getElementById("uyari");
+      if (!kutu) return;
+      kutu.textContent = "Bu oyun yerel bir HTTP sunucusuyla açılmalı (ör. python -m http.server 8080). " +
+        "Sonra tarayıcıda http://localhost:8080 adresini açın.";
+      kutu.style.display = "block";
+    }
+    if (location.protocol === "file:") fenerUyariGoster();
+  </script>
+  <script type="module" src="src/main.js" onerror="fenerUyariGoster()"></script>
+</body>
+</html>

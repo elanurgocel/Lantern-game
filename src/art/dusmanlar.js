@@ -1,0 +1,91 @@
+// Düşmanlar (16x16). Yarasa kutu merkezine ortalanır; balçık yatay ortalı, alt kenarı 16. satırda (zemine oturur).
+// Palet: p YARASA, t TEHLIKE (göz), d KAYA_KOYU, g BALCIK_KOYU, b BALCIK, o ZIFIRI, w METIN.
+
+const yarasaPalet = { p: "#7a3fa0", t: "#e8505b", d: "#1a1f33" };
+const balcikPalet = { g: "#3b7a33", b: "#6fbf4a", o: "#0b0d17", w: "#f2f2f2" };
+
+export const dusmanlar = {
+  // Kare 0: kanatlar yukarıda, kare 1: kanatlar aşağıda. Gövde ve gözler iki karede de aynı yerde.
+  yarasa: {
+    palet: yarasaPalet,
+    kareler: [
+      [
+        "p..............p",
+        "pp............pp",
+        "ppp...p..p...ppp",
+        "pppp.pppppp.pppp",
+        "ppppptppppt.pppp",
+        "ppp.pppppppp.ppp",
+        "pp...pppppp...pp",
+        "p.....pppp.....p",
+        "........pp......",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+      ],
+      [
+        "................",
+        "................",
+        "......p..p......",
+        ".....pppppp.....",
+        "ppp..ptppt..ppp.",
+        "pppp.pppppp.pppp",
+        "ppppppppppppp.pp",
+        ".pppp.pppp.pppp.",
+        ".ppp...pp...ppp.",
+        "..pp........pp..",
+        "...p........p...",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+      ],
+    ],
+  },
+  balcik: {
+    palet: balcikPalet,
+    kareler: [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "......gggg......",
+        "...gggbbbbggg...",
+        "..gbbbbbbbbbbg..",
+        ".gbbwwbbbbbbbbg.",
+        ".gbbbwoobboobbg.",
+        ".gbbbboobboobbg.",
+        ".gbbbbbbbbbbbbg.",
+        "gbbbbbbbbbbbbbbg",
+        "gbbbbbbbbbbbbbbg",
+        ".gggggggggggggg.",
+      ],
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "....gggggggg....",
+        "..ggbbbbbbbbgg..",
+        ".gbwwbbbbbbbbbg.",
+        "gbbbbooobbooobbg",
+        "gbbbbooobbooobbg",
+        "gbbbbbbbbbbbbbbg",
+        "gggggggggggggggg",
+      ],
+    ],
+  },
+};

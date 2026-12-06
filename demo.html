@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fener motoru demosu</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b0d17; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
+    #oyun { width: 320px; height: 180px; image-rendering: crisp-edges; image-rendering: pixelated; background: #0b0d17; }
+    #uyari { display: none; position: fixed; left: 0; right: 0; top: 0; padding: 16px; background: #3a1020; color: #f4f4f4; font: 16px/1.4 monospace; text-align: center; }
+  </style>
+</head>
+<body>
+  <canvas id="oyun" width="320" height="180"></canvas>
+  <div id="uyari" role="alert"></div>
+  <script>
+    function fenerUyariGoster() {
+      var kutu = document.getElementById("uyari");
+      if (!kutu) return;
+      kutu.textContent = "Bu demo yerel bir HTTP sunucusuyla açılmalı (ör. python -m http.server 8080).";
+      kutu.style.display = "block";
+    }
+    if (location.protocol === "file:") fenerUyariGoster();
+    window.addEventListener("error", function (e) { if (e.target && e.target.tagName === "SCRIPT") fenerUyariGoster(); }, true);
+  </script>
+  <script type="module">
+    import { demoBaslat } from "./src/engine/demo.js";
+    demoBaslat(document.getElementById("oyun"), window);
+  </script>
+</body>
+</html>
