@@ -9,7 +9,7 @@ import { yukle, KOK } from "./yardimci/ortak.js";
 const MOTOR = {
   "olaylar.js": ["OLAY", "OlayYayici"],
   "dongu.js": ["adimHesapla", "kareSuresiHesapla", "OyunDongusu"],
-  "girdi.js": ["Girdi"],
+  "girdi.js": ["Girdi", "DUGME_KODLARI", "BOS_DOKUNUS_KODU", "istemcidenIce", "dugmeBul"],
   "sahne.js": ["SahneYoneticisi"],
   "kamera.js": ["kameraSinirla", "kameraHedefi", "kameraAdimla", "kameraOdakla", "Kamera"],
   "ekran.js": ["tamSayiOlcek", "tuvaliPencereyeUydur", "ctxHazirla"],
@@ -50,8 +50,8 @@ test("motor imzası: sınıf yöntemleri ve işlev parametre sayıları sözleş
   const yontemler = (sinif) => Object.getOwnPropertyNames(sinif.prototype).filter((a) => a !== "constructor" && !a.startsWith("_")).sort();
   assert.deepEqual(yontemler(Ol.OlayYayici), ["birKezDinle", "birak", "dinle", "dinleyiciSayisi", "temizle", "yayimla"]);
   assert.deepEqual(yontemler(Gi.Girdi), [
-    "adimSonu", "eylemBasildi", "eylemBasili", "eylemBirakildi", "hepsiniBirak", "olayBagla", "oyuncuGirdisi",
-    "tusBasildi", "tusBasili", "tusBirakildi", "tusIndi", "tusKalktu", "yatayYon",
+    "adimSonu", "basiliDugmeler", "dokunmatikEtkin", "eylemBasildi", "eylemBasili", "eylemBirakildi", "hepsiniBirak", "olayBagla", "oyuncuGirdisi",
+    "parmakHareket", "parmakIndi", "parmakKalktu", "tusBasildi", "tusBasili", "tusBirakildi", "tusIndi", "tusKalktu", "yatayYon",
   ]);
   assert.deepEqual(yontemler(Sa.SahneYoneticisi), ["aktif", "aktifAd", "draw", "gec", "gecisDevamEdiyor", "kararmaOrani", "kaydet", "update"]);
   assert.deepEqual(yontemler(Ka.Kamera), ["ekranX", "ekranY", "gorunurKaroAraligi", "haritaAyarla", "odakla", "takipEt"]);
@@ -65,6 +65,13 @@ test("motor imzası: sınıf yöntemleri ve işlev parametre sayıları sözleş
   assert.equal(Ka.kameraHedefi.length, 2);
   assert.equal(Ka.kameraAdimla.length, 4);
   assert.equal(Ka.kameraOdakla.length, 3);
+  assert.equal(Gi.istemcidenIce.length, 5, "istemcidenIce(clientX, clientY, rect, icGenislik, icYukseklik)");
+  assert.equal(Gi.dugmeBul.length, 3, "dugmeBul(x, y, dugmeler)");
+  assert.equal(Gi.Girdi.prototype.parmakIndi.length, 3, "parmakIndi(id, x, y, dugmeler = ...)");
+  assert.equal(Gi.Girdi.prototype.parmakHareket.length, 3);
+  assert.equal(Gi.Girdi.prototype.parmakKalktu.length, 1);
+  assert.equal(Gi.Girdi.prototype.dokunmatikEtkin.length, 0);
+  assert.equal(Gi.Girdi.prototype.basiliDugmeler.length, 0);
   assert.equal(Ek.tamSayiOlcek.length, 2);
   assert.equal(Ek.tuvaliPencereyeUydur.length, 2);
   assert.equal(Ek.ctxHazirla.length, 1);

@@ -29,7 +29,13 @@ export function oyunuBaslat(belge, pencere) {
   const girdi = new Girdi();
   // Tarayıcı otomatik oynatma politikası: ses yalnızca ilk kullanıcı etkileşiminden sonra başlar
   // (ses sistemi `kullanici-etkilesimi` olayını dinleyip etkinlestir() çağırır).
-  girdi.olayBagla(pencere, { ilkEtkilesim: () => olaylar.yayimla(OLAY.KULLANICI_ETKILESIMI, {}) });
+  // Dokunmatik: tuval verilince etkinleşir; iç çözünürlük açıkça EKRAN'dan geçirilir (tuval.width'e güvenilmez).
+  girdi.olayBagla(pencere, {
+    ilkEtkilesim: () => olaylar.yayimla(OLAY.KULLANICI_ETKILESIMI, {}),
+    tuval,
+    icGenislik: EKRAN.GENISLIK,
+    icYukseklik: EKRAN.YUKSEKLIK,
+  });
   const sesSistemi = sesSistemiOlustur();
   sesSistemi.olaylaraBagla(olaylar);
 

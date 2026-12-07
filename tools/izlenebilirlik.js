@@ -1,4 +1,4 @@
-// tools/izlenebilirlik.js — tests/IZLENEBILIRLIK.md dosyasını üretir: KO-01…KO-70 -> test dosyası ve test adı.
+// tools/izlenebilirlik.js — tests/IZLENEBILIRLIK.md dosyasını üretir: KO-01…KO-83 -> test dosyası ve test adı.
 // Test adlarını tests/*.test.js içindeki `test("KO-xx: ...")` çağrılarından, ölçüt özetlerini docs/oyun-tasarim-belgesi.md'den okur.
 // Kullanım: npm run izlenebilirlik
 // `izlenebilirlikTara()` testlerce de kullanılır (tests/izlenebilirlik.test.js).
@@ -55,7 +55,7 @@ function md(harita) {
   satirlar.push("");
   satirlar.push("Bu dosya `npm run izlenebilirlik` ile üretilir (tools/izlenebilirlik.js); elle düzenlenmez. Kaynak: docs/oyun-tasarim-belgesi.md bölüm 13 ve tests/*.test.js içindeki `KO-xx` ile başlayan test adları.");
   satirlar.push("");
-  satirlar.push("## KO-01 … KO-70");
+  satirlar.push("## KO-01 … KO-83");
   satirlar.push("");
   satirlar.push("| KO | Ölçüt (özet) | Test dosyası | Test adı |");
   satirlar.push("|---|---|---|---|");
@@ -75,7 +75,7 @@ function md(harita) {
   satirlar.push("");
   satirlar.push("## Testi olmayan ölçütler");
   satirlar.push("");
-  satirlar.push(eksik.length ? eksik.join(", ") : "Yok: KO-01…KO-70'in her biri en az bir testle eşlenmiştir.");
+  satirlar.push(eksik.length ? eksik.join(", ") : "Yok: KO-01…KO-83'in her biri en az bir testle eşlenmiştir.");
   satirlar.push("");
   satirlar.push("## Oyun testine / elle doğrulamaya bırakılanlar (otomatik test edilemez)");
   satirlar.push("");

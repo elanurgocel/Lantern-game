@@ -10,6 +10,7 @@ import { OLAY } from "../engine/olaylar.js";
 import { kareIndeksi, spriteCiz } from "../engine/sprite.js";
 import { animasyonKaresi, animasyonSec, oyuncuGorunurMu, oyuncuIsikNoktasi, oyuncuMerkezi, oyuncuSpriteKonumu } from "../player/oyuncu.js";
 import { baslikCiz, bolumSonuCiz, duraklatmaCiz, kararmaCiz, olumCiz, oyunSonuCiz } from "../ui/ekranlar.js";
+import { dokunmatikCiz } from "../ui/dokunmatik.js";
 import { hudCiz, hudVerisiOlustur } from "../ui/hud.js";
 import { DURUM } from "./durumlar.js";
 import { isikYaricapi } from "./isik.js";
@@ -97,7 +98,7 @@ export class OyunSahnesi {
     ctx.fillRect(0, 0, EKRAN.GENISLIK, EKRAN.YUKSEKLIK);
     const d = o.dunya;
     if (o.durum === DURUM.BASLIK || !d || !DUNYA_DURUMLARI.has(o.durum)) {
-      baslikCiz(ctx, { enIyiSure: o.enIyiSure, zaman: this.zaman }, this.secenek);
+      baslikCiz(ctx, { enIyiSure: o.enIyiSure, zaman: this.zaman, dokunmatik: this._dokunmatik() }, this.secenek);
     } else {
       this._dunyaCiz(ctx, d);
       if (HUD_DURUMLARI.has(o.durum)) hudCiz(ctx, hudVerisiOlustur(d), this.secenek);
@@ -105,6 +106,29 @@ export class OyunSahnesi {
     }
     const oran = this._kararmaOrani();
     if (oran > 0) kararmaCiz(ctx, oran);
+    this._dokunmatikCiz(ctx);
+  }
+
+  _dokunmatik() {
+    return this.girdi?.dokunmatikEtkin?.() === true;
+  }
+
+  /** Dokunmatik düğmeler: karartma ve ekran katmanlarının üstünde, ekran koordinatında (kamera dönüşümü yok; dönüşüm sıfırlanır). */
+  _dokunmatikCiz(ctx) {
+    if (!this._dokunmatik()) return;
+    ctx.save?.();
+    ctx.setTransform?.(1, 0, 0, 1, 0, 0);
+    dokunmatikCiz(
+      ctx,
+      {
+        etkin: true,
+        basili: this.girdi.basiliDugmeler(),
+        durum: this.oturum.durum,
+        sessiz: this.sesSistemi ? this.sesSistemi.sessizMi() : false,
+      },
+      this.secenek,
+    );
+    ctx.restore?.();
   }
 
   /** Durum başında GECIS.KARARMA_SURESI boyunca siyahtan açılır (duraklatma/sönme geçişlerinde yok). */
@@ -120,18 +144,19 @@ export class OyunSahnesi {
 
   _ekranCiz(ctx, d) {
     const o = this.oturum;
+    const dok = this._dokunmatik();
     switch (o.durum) {
       case DURUM.DURAKLATMA:
-        duraklatmaCiz(ctx, this.sesSistemi ? { sessiz: this.sesSistemi.sessizMi() } : undefined, this.secenek);
+        duraklatmaCiz(ctx, { ...(this.sesSistemi ? { sessiz: this.sesSistemi.sessizMi() } : {}), dokunmatik: dok }, this.secenek);
         break;
       case DURUM.OLUM:
-        olumCiz(ctx, { sebep: d.sonmeSebebi ?? this.sonSebep, onayHazir: o.durumAdimi >= ONAY_ADIMI, zaman: this.zaman }, this.secenek);
+        olumCiz(ctx, { sebep: d.sonmeSebebi ?? this.sonSebep, onayHazir: o.durumAdimi >= ONAY_ADIMI, zaman: this.zaman, dokunmatik: dok }, this.secenek);
         break;
       case DURUM.BOLUM_SONU: {
         const b = this.sonBolumVerisi ?? { ad: d.bolumAdi, sure: o.toplamSure(), kristal: d.kristalSayisi, toplamKristal: d.toplamKristal, olum: d.olumSayisi };
         bolumSonuCiz(
           ctx,
-          { bolumAdi: b.ad, sure: b.sure, kristal: b.kristal, toplamKristal: b.toplamKristal, olum: b.olum, onayHazir: o.durumAdimi >= ONAY_ADIMI, zaman: this.zaman },
+          { bolumAdi: b.ad, sure: b.sure, kristal: b.kristal, toplamKristal: b.toplamKristal, olum: b.olum, onayHazir: o.durumAdimi >= ONAY_ADIMI, zaman: this.zaman, dokunmatik: dok },
           this.secenek,
         );
         break;
@@ -146,6 +171,7 @@ export class OyunSahnesi {
             yeniRekor: o.yeniRekor,
             onayHazir: o.durumAdimi >= OYUN_SONU_ONAY_ADIMI,
             zaman: this.zaman,
+            dokunmatik: dok,
           },
           this.secenek,
         );

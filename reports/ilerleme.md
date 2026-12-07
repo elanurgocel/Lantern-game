@@ -237,3 +237,22 @@ Dalga A sonuçları:
   - test-muhendisi: dunya.test.js'e KO-71 birim ve senaryo testleri eklendi, izlenebilirlik testi 71 ölçüte göre güncellendi.
 - Denetçi doğrulaması: `npm test` çalıştırıldı, 499 testin 499'u geçti.
 - Kabul edilen sınır: oyuncu girdisizken ve yatay hızı yokken sivri kayanın tam üstüne düşerse yerinde sıçrayıp duruyor; dokunulmazlık bitince (yaklaşık 97. adımda) hasar alıyor. Bu KO-32'ye uygun. Oyuncu 1.5 sn boyunca kontrol sahibi olduğu için yön tuşuyla çıkabilir. Bu yüzden ayrı bir düzeltme yapılmadı.
+
+### Dokunmatik kontroller (2026-12-07)
+- İstek: kullanıcı oyunun telefon ve tablette oynanabilmesini istedi. Daha önce oyun yalnızca klavyeyle oynanıyordu ve telefonda başlık ekranında takılıyordu.
+- Dalga 1:
+  - oyun-tasarimcisi: tasarım belgesine bölüm 2.1 ve KO-72…KO-83 eklendi, ayarlar.js'e DOKUNMATIK grubu eklendi. duraklat ve ses düğmelerinin y değeri, HUD'daki kalplerle çakışmasın diye 14 yapıldı.
+  - teknik-direktor: girdi.js'e parmak takibi eklendi; her sanal düğme bir klavye kodunu taklit ediyor, düğme dışına dokunmak Enter sayılıyor. Sözleşmeye 2.3.1 bölümü eklendi. index.html'e viewport ve touch-action ayarları ile dik tutma uyarısı eklendi.
+- Dalga 2:
+  - arayuz-programcisi: ui/dokunmatik.js ve 7 simge eklendi. Ekranlar dokunmatik etkinken "Dokun" ipuçlarını gösteriyor.
+  - oynanis-programcisi: main.js tuvali girdiye bağladı. oyunSahnesi düğmeleri en üst katmana çiziyor.
+  - test-muhendisi: dokunmatik.test.js (38 test) ve dokunmatikCizim.test.js (7 test) eklendi. İzlenebilirlik testleri 83 ölçüte, motor imzası testleri yeni API'ye göre güncellendi.
+- Kararlar:
+  - zipla düğmesi Space'i taklit ettiği için menülerde onay olarak da çalışıyor; klavyede Space'in davranışıyla aynı. Kabul edildi.
+  - Düğme kenar kalınlığı (KENAR = 1) dokunmatik.js içinde yerel bir sabit olarak bırakıldı.
+- Denetçi doğrulaması:
+  - `npm test`: 544 testin 544'ü geçti. `npm run onizleme` temiz.
+  - Headless Edge'de dokunmatik telefon taklidi (844×390) ve tablet taklidi (1180×820) yapıldı.
+  - Görülenler: dokununca oyun başladı, sağ düğmeyle hareket edildi ve kristal toplandı, iki parmakla sağ ve zıplama aynı anda çalıştı, basılı düğme parlak görünüyor. Duraklat düğmesi ve BAŞLIK düğmesi çalışıyor. Dik tutunca "Cihazı yatay çevirin" uyarısı çıkıyor. Konsolda hata yok.
+- Bilinen küçük eksik: dokunmatik, ilk dokunuşla etkinleşiyor. Bu yüzden telefonda açılan ilk başlık ekranı ilk dokunuşa kadar klavye ipuçlarını gösteriyor.
+- Elle doğrulanacaklar (EL-08 ve EL-09): gerçek telefonda dokunma hissi, iOS Safari davranışı ve ses.

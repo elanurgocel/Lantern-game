@@ -58,7 +58,13 @@ function zemin(alfa) {
   return { tur: "dikdortgen", x: 0, y: 0, genislik: EKRAN.GENISLIK, yukseklik: EKRAN.YUKSEKLIK, renk: PALET.ZIFIRI, alfa };
 }
 
-function onayIpucu(metin, y, onayHazir, zaman) {
+/** Dokunmatik etkinken "Onay: ..." ipuçlarındaki tuş/eylem adı "Dokun: ..." olur. */
+function onayMetni(metin, dokunmatik) {
+  return dokunmatik === true ? metin.replace(/^Onay:/, "Dokun:") : metin;
+}
+
+function onayIpucu(metin, y, onayHazir, zaman, dokunmatik) {
+  metin = onayMetni(metin, dokunmatik);
   if (onayHazir) return yanipSonuyorMu(zaman) ? [ortaYazi(metin, y, { renk: PALET.METIN })] : [];
   return [ortaYazi(metin, y, { renk: PALET.METAL_ACIK })]; // hazır değilken yanıp sönmez; okunaklı kalır
 }
@@ -70,29 +76,38 @@ const KONTROL_OZETI = [
   "Esc ya da P: duraklat    M: ses",
 ];
 
-/** Başlık ekranı öğeleri. v: { enIyiSure: number | null, zaman: number } */
+/**
+ * Başlık ekranı öğeleri. v: { enIyiSure: number | null, zaman: number, dokunmatik?: boolean }
+ * dokunmatik true ise (varsayılan false): "Başlamak için dokun" gösterilir, klavye kontrol özeti gizlenir (düğmelerle çakışmasın).
+ */
 export function baslikOgeleri(v = {}) {
   const zaman = Number.isFinite(v.zaman) ? v.zaman : 0;
   const nefes = Math.round(Math.sin(zaman * EKRANLAR.ISILTI_NEFES_HIZI) * EKRANLAR.ISILTI_NEFES_GENLIGI);
+  const dokunmatik = v.dokunmatik === true;
   const ogeler = [zemin(1)];
   ogeler.push(...EKRANLAR.ISILTI_YARICAPLARI.map((yaricap, i) => ({ tur: "daire", cx: ORTA_X, cy: ISILTI_Y, yaricap: yaricap + nefes, renk: PALET.LAMBA, alfa: EKRANLAR.ISILTI_ALFALARI[i], dekor: true })));
   ogeler.push(ortaYazi("Fener: Karanlık Mağara", ISILTI_Y - YAZI_YUKSEKLIGI, { olcek: YAZI_BASLIK_OLCEK, renk: PALET.LAMBA_CEKIRDEK, golge: PALET.ZIFIRI }));
-  if (yanipSonuyorMu(zaman)) ogeler.push(ortaYazi("Başlamak için Enter", Y_BASLIK_IPUCU, { renk: PALET.METIN }));
+  if (yanipSonuyorMu(zaman)) ogeler.push(ortaYazi(dokunmatik ? "Başlamak için dokun" : "Başlamak için Enter", Y_BASLIK_IPUCU, { renk: PALET.METIN }));
   const enIyi = v.enIyiSure === null || v.enIyiSure === undefined ? "—" : sureBicimle(v.enIyiSure);
   ogeler.push(ortaYazi(`En iyi süre: ${enIyi}`, Y_BASLIK_EN_IYI, { renk: PALET.LAMBA }));
-  ogeler.push(...ortaYaziDizisi(KONTROL_OZETI, Y_BASLIK_KONTROL, KONTROL_SATIR_ARALIGI, PALET.METAL_ACIK));
+  if (!dokunmatik) ogeler.push(...ortaYaziDizisi(KONTROL_OZETI, Y_BASLIK_KONTROL, KONTROL_SATIR_ARALIGI, PALET.METAL_ACIK));
   return ogeler;
 }
 
 /**
- * Duraklatma ekranı öğeleri. v (isteğe bağlı): { sessiz?: boolean } — verilirse ses satırı mevcut durumu gösterir.
+ * Duraklatma ekranı öğeleri. v (isteğe bağlı): { sessiz?: boolean, dokunmatik?: boolean } — sessiz verilirse ses satırı mevcut durumu gösterir;
+ * dokunmatik true ise menü tuş adları yerine düğme adlarını söyler.
  */
 export function duraklatmaOgeleri(v = {}) {
   const sesSatiri = v.sessiz === true ? "M: sesi aç (ses kapalı)" : v.sessiz === false ? "M: sesi kapat (ses açık)" : "M: sesi aç/kapat";
+  const satirlar =
+    v.dokunmatik === true
+      ? ["Sağ üst düğme: devam et", v.sessiz === true ? "Ses düğmesi: aç (ses kapalı)" : v.sessiz === false ? "Ses düğmesi: kapat (ses açık)" : "Ses düğmesi: aç/kapat", "BAŞLIK düğmesi: başlığa dön"]
+      : ["Esc / P: devam et", sesSatiri, "Q: başlığa dön"];
   return [
     zemin(EKRANLAR.KARARTMA_DURAKLATMA),
     ortaYazi("Duraklatıldı", Y_DURAKLATMA_BASLIK, { olcek: YAZI_BASLIK_OLCEK, renk: PALET.LAMBA_CEKIRDEK, golge: PALET.ZIFIRI }),
-    ...ortaYaziDizisi(["Esc / P: devam et", sesSatiri, "Q: başlığa dön"], Y_DURAKLATMA_MENU, DURAKLATMA_SATIR_ARALIGI, PALET.METIN),
+    ...ortaYaziDizisi(satirlar, Y_DURAKLATMA_MENU, DURAKLATMA_SATIR_ARALIGI, PALET.METIN),
   ];
 }
 
@@ -103,7 +118,7 @@ export function olumOgeleri(v = {}) {
     zemin(EKRANLAR.KARARTMA_OLUM),
     ortaYazi("Fener söndü", Y_OLUM_BASLIK, { olcek: YAZI_BUYUK_OLCEK, renk: PALET.LAMBA_TURUNCU, golge: PALET.ZIFIRI }),
     ortaYazi(sebep, Y_OLUM_SEBEP, { renk: PALET.METAL_ACIK }),
-    ...onayIpucu("Onay: son kontrol noktasından devam", Y_OLUM_ONAY, v.onayHazir === true, v.zaman),
+    ...onayIpucu("Onay: son kontrol noktasından devam", Y_OLUM_ONAY, v.onayHazir === true, v.zaman, v.dokunmatik),
   ];
 }
 
@@ -116,7 +131,7 @@ export function bolumSonuOgeleri(v = {}) {
     ortaYazi(`Süre: ${sureBicimle(v.sure)}`, Y_BOLUM_SATIRLAR, { renk: PALET.METIN }),
     ortaYazi(`Kristal: ${v.kristal ?? 0}/${v.toplamKristal ?? 0}`, Y_BOLUM_SATIRLAR + SATIR_ARALIGI, { renk: PALET.METIN }),
     ortaYazi(`Ölüm: ${v.olum ?? 0}`, Y_BOLUM_SATIRLAR + 2 * SATIR_ARALIGI, { renk: PALET.METIN }),
-    ...onayIpucu("Onay: sonraki bölüm", Y_BOLUM_ONAY, v.onayHazir === true, v.zaman),
+    ...onayIpucu("Onay: sonraki bölüm", Y_BOLUM_ONAY, v.onayHazir === true, v.zaman, v.dokunmatik),
   ];
 }
 
@@ -131,7 +146,7 @@ export function oyunSonuOgeleri(v = {}) {
     ortaYazi(`En iyi süre: ${enIyi}`, Y_OYUN_SATIRLAR + 2 * SATIR_ARALIGI, { renk: PALET.LAMBA }),
   ];
   if (v.yeniRekor === true) ogeler.push(ortaYazi("Yeni rekor!", Y_OYUN_REKOR, { olcek: YAZI_BASLIK_OLCEK, renk: PALET.KRISTAL, golge: PALET.ZIFIRI }));
-  ogeler.push(...onayIpucu("Onay: başlığa dön", Y_OYUN_ONAY, v.onayHazir === true, v.zaman));
+  ogeler.push(...onayIpucu("Onay: başlığa dön", Y_OYUN_ONAY, v.onayHazir === true, v.zaman, v.dokunmatik));
   return ogeler;
 }
 
@@ -144,22 +159,22 @@ export const EKRAN_OGELERI = {
   oyunSonu: oyunSonuOgeleri,
 };
 
-/** @param {{ enIyiSure: number | null, zaman: number }} v */
+/** @param {{ enIyiSure: number | null, zaman: number, dokunmatik?: boolean }} v */
 export function baslikCiz(ctx, v, secenek) {
   ogeleriCiz(ctx, baslikOgeleri(v), secenek);
 }
 
-/** @param {{ sessiz?: boolean }} [v] isteğe bağlı: ses durumu */
+/** @param {{ sessiz?: boolean, dokunmatik?: boolean }} [v] isteğe bağlı: ses durumu, dokunmatik metinler */
 export function duraklatmaCiz(ctx, v, secenek) {
   ogeleriCiz(ctx, duraklatmaOgeleri(v), secenek);
 }
 
-/** @param {{ sebep: "isik" | "can", onayHazir: boolean, zaman: number }} v */
+/** @param {{ sebep: "isik" | "can", onayHazir: boolean, zaman: number, dokunmatik?: boolean }} v */
 export function olumCiz(ctx, v, secenek) {
   ogeleriCiz(ctx, olumOgeleri(v), secenek);
 }
 
-/** @param {{ bolumAdi: string, sure: number, kristal: number, toplamKristal: number, olum: number, onayHazir: boolean }} v */
+/** @param {{ bolumAdi: string, sure: number, kristal: number, toplamKristal: number, olum: number, onayHazir: boolean, dokunmatik?: boolean }} v */
 export function bolumSonuCiz(ctx, v, secenek) {
   ogeleriCiz(ctx, bolumSonuOgeleri(v), secenek);
 }

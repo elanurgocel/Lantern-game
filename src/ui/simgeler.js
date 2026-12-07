@@ -35,4 +35,150 @@ const kristal = {
   ],
 };
 
-export const simgeler = { kalp, kristal };
+// --- Dokunmatik düğme simgeleri (12x12; zipla 16x16). Dokunmatik çizimi (dokunmatik.js) bunları düğme ortasına yerleştirir. ---
+
+const sol = {
+  palet: { a: PALET.METIN },
+  kareler: [
+    [
+      "............",
+      "......aaaa..",
+      ".....aaaaa..",
+      "....aaaaaa..",
+      "...aaaaaaa..",
+      "..aaaaaaaa..",
+      "..aaaaaaaa..",
+      "...aaaaaaa..",
+      "....aaaaaa..",
+      ".....aaaaa..",
+      "......aaaa..",
+      "............",
+    ],
+  ],
+};
+
+const sag = {
+  palet: { a: PALET.METIN },
+  kareler: [
+    [
+      "............",
+      "..aaaa......",
+      "..aaaaa.....",
+      "..aaaaaa....",
+      "..aaaaaaa...",
+      "..aaaaaaaa..",
+      "..aaaaaaaa..",
+      "..aaaaaaa...",
+      "..aaaaaa....",
+      "..aaaaa.....",
+      "..aaaa......",
+      "............",
+    ],
+  ],
+};
+
+const asagi = {
+  palet: { a: PALET.METIN },
+  kareler: [
+    [
+      "............",
+      "............",
+      "aaaaaaaaaaaa",
+      ".aaaaaaaaaa.",
+      "..aaaaaaaa..",
+      "..aaaaaaaa..",
+      "...aaaaaa...",
+      "....aaaa....",
+      ".....aa.....",
+      ".....aa.....",
+      "............",
+      "............",
+    ],
+  ],
+};
+
+const zipla = {
+  palet: { a: PALET.METIN },
+  kareler: [
+    [
+      "................",
+      "......aaaa......",
+      ".....aaaaaa.....",
+      "....aaaaaaaa....",
+      "...aaaaaaaaaa...",
+      "..aaaaaaaaaaaa..",
+      ".aaaaaaaaaaaaaa.",
+      "aaaaaaaaaaaaaaaa",
+      "aaaaaaaaaaaaaaaa",
+      "......aaaa......",
+      "......aaaa......",
+      "......aaaa......",
+      "......aaaa......",
+      "......aaaa......",
+      "......aaaa......",
+      "................",
+    ],
+  ],
+};
+
+const duraklat = {
+  palet: { a: PALET.METIN },
+  kareler: [
+    [
+      "............",
+      "..aaa..aaa..",
+      "..aaa..aaa..",
+      "..aaa..aaa..",
+      "..aaa..aaa..",
+      "..aaa..aaa..",
+      "..aaa..aaa..",
+      "..aaa..aaa..",
+      "..aaa..aaa..",
+      "..aaa..aaa..",
+      "..aaa..aaa..",
+      "............",
+    ],
+  ],
+};
+
+const ses = {
+  palet: { a: PALET.METIN },
+  kareler: [
+    [
+      "............",
+      "......a.....",
+      ".....aa...a.",
+      "....aaa...a.",
+      ".aaaaaa.a.a.",
+      ".aaaaaa.a.a.",
+      ".aaaaaa.a.a.",
+      ".aaaaaa.a.a.",
+      "....aaa...a.",
+      ".....aa...a.",
+      "......a.....",
+      "............",
+    ],
+  ],
+};
+
+const sesKapali = {
+  palet: { a: PALET.METIN, b: PALET.TEHLIKE },
+  kareler: [
+    [
+      "............",
+      "......a.....",
+      ".....aa.....",
+      "....aaa.....",
+      ".aaaaaa.b..b",
+      ".aaaaaa..bb.",
+      ".aaaaaa..bb.",
+      ".aaaaaa.b..b",
+      "....aaa.....",
+      ".....aa.....",
+      "......a.....",
+      "............",
+    ],
+  ],
+};
+
+export const simgeler = { kalp, kristal, sol, sag, asagi, zipla, duraklat, ses, sesKapali };

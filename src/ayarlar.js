@@ -40,6 +40,26 @@ export const KONTROL = {
 };
 
 // ---------------------------------------------------------------------------
+// Dokunmatik kontroller (iç çözünürlük 320x180 koordinatları)
+// Her düğme bir klavye tuşunu taklit eder: sol->ArrowLeft, sag->ArrowRight, asagi->ArrowDown,
+// zipla->Space, duraklat->Escape, baslik->KeyQ (yalnızca duraklatmada çizilir/etkin), ses->KeyM.
+// Hiçbir düğmeye denk gelmeyen dokunuş Enter'ı taklit eder. Dokunma alanı = çizim dikdörtgeni.
+// ---------------------------------------------------------------------------
+export const DOKUNMATIK = {
+  DUGMELER: {
+    sol: { x: 6, y: 146, genislik: 28, yukseklik: 28 }, // piksel
+    sag: { x: 38, y: 146, genislik: 28, yukseklik: 28 }, // piksel
+    asagi: { x: 70, y: 146, genislik: 28, yukseklik: 28 }, // piksel
+    zipla: { x: 282, y: 142, genislik: 32, yukseklik: 32 }, // piksel
+    duraklat: { x: 298, y: 14, genislik: 18, yukseklik: 18 }, // piksel; y 14: üstteki kalp simgeleri (y 4–12) ile çakışmaz
+    ses: { x: 276, y: 14, genislik: 18, yukseklik: 18 }, // piksel; y 14: kalplerle çakışmaz
+    baslik: { x: 136, y: 140, genislik: 48, yukseklik: 18 }, // piksel; yalnızca duraklatmada; duraklatma menüsü yazıları y 92–135'te biter
+  },
+  SAYDAMLIK: 0.35, // saydamlık (0–1); basılı olmayan düğme
+  BASILI_SAYDAMLIK: 0.65, // saydamlık (0–1); basılı düğme
+};
+
+// ---------------------------------------------------------------------------
 // Oyuncu (Fener)
 // ---------------------------------------------------------------------------
 export const OYUNCU = {

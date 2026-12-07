@@ -14,7 +14,7 @@ Fener, sırtındaki lambayla zifiri karanlık bir mağarada çıkışa yürüyen
 
 ## 2. Kontroller
 
-Oyun yalnızca klavyeyle oynanır. Değerler `KONTROL` (KeyboardEvent.code):
+Oyun klavyeyle ya da dokunmatik ekranda ekran düğmeleriyle oynanır (fare ile oynanmaz). Klavye değerleri `KONTROL` (KeyboardEvent.code):
 
 | Eylem | Tuşlar |
 |---|---|
@@ -27,6 +27,32 @@ Oyun yalnızca klavyeyle oynanır. Değerler `KONTROL` (KeyboardEvent.code):
 | Sesi aç/kapat | `KeyM` |
 
 Aynı eylemin birden çok tuşu aynı anda basılı olabilir; eylem, tuşlardan en az biri basılıysa etkindir. Sol ve sağ aynı anda basılıysa yatay girdi 0'dır.
+
+### 2.1 Dokunmatik kontroller
+
+Telefon ve tabletlerde oyun ekran düğmeleriyle oynanır. Düğmeler yeni bir girdi türü değil, var olan klavye tuşlarının taklitçisidir; oyun mantığı değişmez. Sayılar `DOKUNMATIK` içindedir; koordinatlar iç çözünürlükte (320×180) pikseldir, dokunma alanı çizilen dikdörtgenle aynıdır.
+
+| Düğme (`DOKUNMATIK.DUGMELER.ad`) | Taklit ettiği tuş | x, y, genişlik × yükseklik (piksel) | Ne zaman çizilir / etkindir |
+|---|---|---|---|
+| `sol` | `ArrowLeft` | 6, 146, 28 × 28 | her zaman (dokunmatik etkinse) |
+| `sag` | `ArrowRight` | 38, 146, 28 × 28 | her zaman |
+| `asagi` | `ArrowDown` | 70, 146, 28 × 28 | her zaman |
+| `zipla` | `Space` | 282, 142, 32 × 32 | her zaman |
+| `duraklat` | `Escape` | 298, 14, 18 × 18 | her zaman |
+| `ses` | `KeyM` | 276, 14, 18 × 18 | her zaman |
+| `baslik` | `KeyQ` | 136, 140, 48 × 18 | yalnızca DURAKLATMA durumunda çizilir ve etkindir |
+
+Kurallar:
+- **Basılı kalma**: bir dokunuş (parmak) bir düğmenin dikdörtgeninin içindeyken o düğmenin tuşu basılıdır; parmak kalkınca (`pointerup`) ya da iptal olunca (`pointercancel`) tuş bırakılır. Parmak basılı düğmeden bir başkasının üstüne kayarsa eskisi bırakılır, yenisi basılır (bir parmak, o anda hangi düğmenin üstündeyse onu basılı tutar; hiçbirinin üstünde değilse hiçbir düğme basılı değildir).
+- **Çoklu dokunuş**: her parmak ayrı izlenir (`pointerId`); örn. bir parmak `sol`, öbürü `zipla` üzerinde olabilir. Bir düğmeyi birden çok parmak basılı tutabilir; en az bir parmak varsa basılıdır.
+- **Onay**: hiçbir düğmeye denk gelmeyen dokunuş (başlangıç anında), `Enter` tuşuna basılıp bırakılmış gibidir (başlık, ölüm, bölüm sonu, oyun sonu ekranlarında onay; mevcut `ONAY_BEKLEMESI` kuralları aynen geçerlidir). Düğmeler oynanırken yalnızca kendi tuşlarını taklit eder; `Enter` OYNANIYOR ve DURAKLATMA durumlarında etkisizdir (oyun mantığında yalnızca BASLIK, OLUM, BOLUM_SONU, OYUN_SONU onay kabul eder), yani oynarken boş ekrana dokunmak zararsızdır. Not: `zipla` düğmesi `Space` taklit ettiğinden ve `Space` aynı zamanda onay tuşu (`KONTROL.ONAY`) olduğundan, onay ekranlarında `zipla` düğmesine basmak da onaydır; kabul edilmiş bir yan etkidir.
+- **Aşağı inme**: `asagi` basılıyken `zipla`ya basmak, klavyedeki `ArrowDown` + `Space` kuralının aynısıdır (bölüm 3, tek yönlü platform).
+- **Duraklatma**: `duraklat` düğmesi `Escape` gibi OYNANIYOR ↔ DURAKLATMA geçişi yapar. `baslik` düğmesi yalnızca duraklatma ekranında çizilir ve `KeyQ` gibi başlığa döndürür; duraklatma menüsü yazıları y 92–135 aralığında bittiğinden y 140–158'deki düğmeyle çakışmaz.
+- **Görünme**: düğmeler ancak ilk dokunmatik dokunuştan (`pointerType` = `"touch"`) sonra görünür ve etkin olur; o ilk dokunuş da yukarıdaki kurallarla işlenir. Fare ve kalem (`"mouse"`, `"pen"`) dokunuşları düğmeleri ETKİNLEŞTİRMEZ ve hiçbir şey yapmaz. Dokunmatik etkinleşince klavye de çalışmaya devam eder (ikisi birlikte kullanılabilir; bir eylem, herhangi bir kaynağı basılıysa etkindir). Etkinleşme kalıcı değildir (sayfa yenilenince sıfırlanır) ve klavye/fare kullanıcısında hiçbir şey değişmez.
+- **Çizim**: yarı saydam piksel düğmeler; basılı değilken `DOKUNMATIK.SAYDAMLIK` (0.35), basılıyken `BASILI_SAYDAMLIK` (0.65) opaklığıyla, ışık dairesi karartmasının ÜSTÜNDE (karanlıkta da görünür). Tarayıcı penceresindeki dokunuş konumu, tuval ölçeği ve konumu hesaba katılarak iç koordinata çevrilir (tam sayı ölçek ve ortalamadan doğan boşluklar düğme dışıdır).
+- **Yerleşim gerekçesi**: sol/sağ/aşağı sol başparmak, zıplama sağ başparmak içindir. `duraklat` ve `ses` y 14'te durur çünkü y 4–12 sağ üst köşede can kalpleri (x 288–316) vardır; HUD ışık çubuğu (x 4–68, y 4–10), kristal sayacı (x 4, y 14) ve üst orta süreyle çakışmaz. Hiçbir düğme ekran kenarını aşmaz ve düğmeler birbirine değmez.
+- **Yatay uyarı**: telefon dik tutulursa sayfa "Cihazı yatay çevirin" uyarısı gösterir (`index.html`, teknik-direktor sorumluluğunda; oyun mantığı etkilenmez).
+- **Sınır**: yalnızca `pointer` olayları (dokunma); çok parmaklı kaydırma/yakınlaştırma, titreşim ve jiroskop yoktur.
 
 ## 3. Hareket
 
@@ -247,7 +273,7 @@ Yarasa ve balçık kendi özgün tasarımlarıdır: yarasa küçük, geniş kana
 Notasyon: "adım" = 1/60 sn güncelleme. Her ölçüt otomatik test edilebilirdir (saf mantık, girdi/durum → beklenen sonuç) ve `src/ayarlar.js` sabitlerine atıf yapar. "±" belirtilmedikçe sayısal toleransı 1e-6'dır. Elle doğrulanacak maddeler Bölüm 14'tedir.
 
 **Ayarlar ve altyapı**
-- KO-01: `src/ayarlar.js` hiçbir şey içe aktarmaz ve modül düzeyinde `window`, `document`, `localStorage`, `AudioContext` kullanmaz; `import` edilince dışa aktarımları `EKRAN, ZAMAN, KONTROL, OYUNCU, HAREKET, ZIPLAMA, ISIK, KRISTAL, CAN, SIVRI_KAYA, YARASA, BALCIK, KONTROL_NOKTASI, KAPI, KAMERA, BOLUM_GENEL, BOLUMLER, GECIS, HUD, KAYIT, SES, PALET` içerir.
+- KO-01: `src/ayarlar.js` hiçbir şey içe aktarmaz ve modül düzeyinde `window`, `document`, `localStorage`, `AudioContext` kullanmaz; `import` edilince dışa aktarımları `EKRAN, ZAMAN, KONTROL, DOKUNMATIK, OYUNCU, HAREKET, ZIPLAMA, ISIK, KRISTAL, CAN, SIVRI_KAYA, YARASA, BALCIK, KONTROL_NOKTASI, KAPI, KAMERA, BOLUM_GENEL, BOLUMLER, GECIS, HUD, KAYIT, SES, PALET` içerir.
 - KO-02: `EKRAN.GENISLIK` = 320, `EKRAN.YUKSEKLIK` = 180, `EKRAN.KARO` = 16, `ZAMAN.ADIM` = 1/60; `BOLUMLER` uzunluğu `BOLUM_GENEL.SAYI` = 3.
 - KO-03: Ayarlar'daki sayısal alanların hepsi sonlu sayıdır (`NaN` ve `Infinity` yok); süreler, hızlar (yönü işaretli olanlar hariç) ve ışık/can değerleri ≥ 0'dır.
 - KO-04: Tam sayı ölçek `max(1, min(floor(pencereG/320), floor(pencereY/180)))`: (1000,700) → 3; (320,180) → 1; (300,150) → 1; (1920,1080) → 6; (1000,400) → 2.
@@ -341,6 +367,20 @@ Notasyon: "adım" = 1/60 sn güncelleme. Her ölçüt otomatik test edilebilirdi
 - KO-70: Düşman algılama ölçümü oyuncu kutu merkezini kullanır (ışık merkezini değil): yarasa için kutu merkezi uzaklığı tam eşikte algılar, lamba ofseti (x 2.0, y -7.5 px) sonucu değiştirmez.
 - KO-71: Dokunulmaz (ve sönme yok) oyuncu sivri kaya hasar kutusuyla (y 8–16) kesişir ve `vy >= 0` ise aynı adımda `vy` = -260 (`SIVRI_KAYA.ZIPLATMA_HIZI`), `yerde` = false; `vx`, can, ışık ve dokunulmazlık sayacı aynı kalır, olay yayımlanmaz. `vy < 0` iken `vy` ve diğer tüm değerler değişmez.
 
+**Dokunmatik kontroller (bölüm 2.1; KO-72'den itibaren)**
+- KO-72: Bir `touch` dokunuşu `sol`, `sag`, `asagi`, `zipla`, `duraklat`, `ses` düğmelerinden birinin dikdörtgeni içinde başlayınca (kutunun ilk ve son piksel koordinatları dahil) ilgili tuş (`ArrowLeft`, `ArrowRight`, `ArrowDown`, `Space`, `Escape`, `KeyM`) basılı olur; dokunuş kalkınca ya da iptal edilince (`pointerup`, `pointercancel`) bırakılır. Dikdörtgenin 1 piksel dışındaki dokunuş hiçbir tuşa basmaz.
+- KO-73: Hiçbir düğmeye denk gelmeyen `touch` dokunuşu `Enter` tuşunu basılı yapar, kalkınca bırakır; OYNANIYOR ve DURAKLATMA durumlarında `Enter` oyun durumunu değiştirmez; BASLIK, OLUM (`ONAY_BEKLEMESI` sonrası), BOLUM_SONU, OYUN_SONU durumlarında onay kabul edilir. Düğmeye denk gelen dokunuş `Enter` üretmez.
+- KO-74: İki parmakla (farklı `pointerId`) biri `sol`, öbürü `zipla` üzerindeyken `ArrowLeft` ve `Space` aynı anda basılıdır; bir parmak kalkınca yalnızca onun tuşu bırakılır, öbürü basılı kalır.
+- KO-75: Bir parmak `sol` üzerinde başlayıp (`pointermove` ile) `sag` üzerine kayarsa `ArrowLeft` bırakılır ve `ArrowRight` basılı olur; hiçbir düğme üzerinde olmayan bir noktaya kayarsa ikisi de bırakılır ve `Enter` basılı yapılmaz (Enter yalnızca dokunuşun başladığı anda belirlenir).
+- KO-76: İlk `pointerType` = `"touch"` olayından önce düğmeler çizilmez (çizim komutu yok) ve düğme bölgesine yapılan `"mouse"` ya da `"pen"` olayları (tıklama, basılı tutma) tuş basılı yapmaz, `Enter` üretmez ve düğmeleri etkinleştirmez; ilk `touch` olayından sonra düğmeler çizilir ve etkindir.
+- KO-77: Dokunmatik etkinken klavye çalışır: `KeyD` basılıyken `sol` düğmesine de basılırsa sol ve sağ eylemleri birlikte etkindir (yatay girdi 0); `Space` klavyede basılıyken ve düğmeden bırakılınca eylem, klavye tuşu basılı olduğu sürece etkin kalır (kaynaklar birleştirilir, biri diğerini bırakmaz).
+- KO-78: `asagi` ve `zipla` düğmeleri birlikte basılıyken tek yönlü platformdaki oyuncu, `ArrowDown` + `Space` ile aynı sonucu verir (KO-18: zıplamaz, 12 adımda ≥ 32 piksel iner).
+- KO-79: `baslik` düğmesi yalnızca DURAKLATMA durumunda çizilir ve dokunmaya yanıt verir; diğer durumlarda o dikdörtgene yapılan dokunuş `Enter` olur (başlık, ölüm, bölüm sonu, oyun sonu) ya da etkisizdir (OYNANIYOR). DURAKLATMA'da `baslik` dokunuşu `KeyQ` gibi BASLIK'a döndürür; `duraklat` dokunuşu `Escape` gibi OYNANIYOR ↔ DURAKLATMA geçişini yapar.
+- KO-80: `DOKUNMATIK.DUGMELER` tam olarak şu 7 adı içerir: `sol, sag, asagi, zipla, duraklat, ses, baslik`; her birinin `x, y, genislik, yukseklik` değeri sonlu, genişlik ve yükseklik > 0'dır; her dikdörtgen `[0, 320] × [0, 180]` içindedir (taşma yok); hiçbir iki dikdörtgenin kesişim alanı 0'dan büyük değildir; `duraklat` ve `ses` dikdörtgenleri HUD can kalplerinin alanıyla (x ≥ 288, y ≤ 12) ve ışık çubuğuyla (x ≤ 68, y ≤ 10) kesişmez; `baslik` dikdörtgeni duraklatma menüsü yazı alanıyla (y 92–135) kesişmez.
+- KO-81: `DOKUNMATIK.SAYDAMLIK` = 0.35 ve `BASILI_SAYDAMLIK` = 0.65 sayıdır, ikisi de (0, 1] aralığındadır ve `BASILI_SAYDAMLIK` > `SAYDAMLIK`; çizim, basılı olmayan düğmelerde 0.35, basılı olanlarda 0.65 alfa kullanır.
+- KO-82: Pencere/tuval konumundan iç koordinata çeviri: tuval sol üstü (100, 50) px, ölçek 3 iken ekran noktası (100 + 3 × 6 + 1, 50 + 3 × 146 + 1) iç koordinat (6.33, 146.33) olur ve `sol` düğmesinin içindedir; ölçek ve ofset değişince (örn. ölçek 1, ofset 0) aynı iç koordinat aynı düğmeyi verir.
+- KO-83: Dokunmatik girdi katmanı yüklenince (modül düzeyinde) `window` ve `document`'a erişmez; olay işleme saf fonksiyonlarla (`pointerType`, `pointerId`, iç koordinat → basılı tuş kümesi) test edilebilir.
+
 ## 14. Elle doğrulanacaklar ve oyun testi soruları
 
 **Elle doğrulanacak (görsel/işitsel, otomatik test edilemez)**
@@ -359,10 +399,12 @@ Notasyon: "adım" = 1/60 sn güncelleme. Her ölçüt otomatik test edilebilirdi
 - Kapı için kristal gereksinimi hedef olarak anlaşılır mı?
 
 - EL-07: çözüldü: dokunulmazken sivri kaya sıçratır (bölüm 6, KO-71).
+- EL-08: Gerçek bir telefon/tablette (yatay) düğmeler başparmakla rahat basılır, ekran kenarına yakınlığı hatalı dokunuş yaratmaz, düğmeler oyunu kapatmayacak kadar saydamdır; başlık ekranındaki kontrol özeti yazısı `sol`/`sag`/`asagi` düğmeleriyle üst üste binerse okunaklılık sorun yaratıyor mu (özet y 126–169, x yaklaşık 100–220; düğmeler x ≤ 98 ve x ≥ 282).
+- EL-09: Dik tutulan telefonda "Cihazı yatay çevirin" uyarısı görünür ve yatayda kaybolur (`index.html`).
 
 ## 15. Kapsam dışı
 
-Çok oyunculu mod, dokunmatik/fare/oyun kolu kontrolü, sunucu ya da ağ, hesap/skor tablosu, bölüm düzenleyici, harici görsel ya da ses dosyası, harici kütüphane/framework/derleme adımı, düşman öldürme/saldırı, çift zıplama, duvara tırmanma, envanter/yükseltme, çoklu dil seçeneği, birden fazla kayıt yuvası, ayar menüsü (ses/tuş), bölüm seçme menüsü, kayıtlı oyun ortasında devam (yalnızca en iyi süre saklanır).
+Çok oyunculu mod, fare/oyun kolu kontrolü (dokunmatik ekran düğmeleri bölüm 2.1'de kapsamdadır; hareket jestleri, titreşim, jiroskop kapsam dışıdır), sunucu ya da ağ, hesap/skor tablosu, bölüm düzenleyici, harici görsel ya da ses dosyası, harici kütüphane/framework/derleme adımı, düşman öldürme/saldırı, çift zıplama, duvara tırmanma, envanter/yükseltme, çoklu dil seçeneği, birden fazla kayıt yuvası, ayar menüsü (ses/tuş), bölüm seçme menüsü, kayıtlı oyun ortasında devam (yalnızca en iyi süre saklanır).
 
 ## 16. Değişiklik günlüğü
 
@@ -384,3 +426,5 @@ Notasyon: "adım" = 1/60 sn güncelleme. Her ölçüt otomatik test edilebilirdi
 | 2026-12-07 | `HAREKET.MAKS_DUSME_HIZI` yorumu | "30 px/adım" → "480/60 = 8 px/adım" | Teknik inceleme B6; değer değişmedi |
 | 2026-12-07 | `EKRANLAR.*` | (yok, ui modülünde) → IPUCU 0.6 sn, KARARTMA 0.7/0.8/0.85/0.88, ışıltı 56/42/28 px, 0.05/0.08/0.12, nefes 2 px, 2 rad/sn | Faz 2 soru 2; değerler aynı |
 | 2026-12-07 | Dokunulmazken sivri kaya (EL-07) | hasar yok, sıçratma yok → hasar yok, `vy` = -260 (`SIVRI_KAYA.ZIPLATMA_HIZI`), `yerde` = false | Düşman geri tepmesi oyuncuyu sivri kayaya itince kayada takılıp dokunulmazlık bitince ikinci hasar alıyordu. Yeni sayı yok; KO-71 eklendi, KO-32 metni uyumlandı |
+| 2026-12-07 | Dokunmatik kontroller (yeni özellik, kullanıcı isteği, denetçi kararı) | yalnızca klavye → klavye + ekran düğmeleri; `DOKUNMATIK.DUGMELER` (7 düğme), `SAYDAMLIK` 0.35, `BASILI_SAYDAMLIK` 0.65 eklendi | Telefonda başlık ekranında takılma. Düğmeler var olan tuşları taklit eder, oyun mantığı değişmez. Bölüm 2.1, 15; KO-01 listesine `DOKUNMATIK` eklendi; KO-72…KO-83 (12 ölçüt) eklendi; EL-08, EL-09 eklendi |
+| 2026-12-07 | `DOKUNMATIK.DUGMELER.duraklat` ve `.ses` y | 4 → 14 | Önerilen y 4, sağ üstteki can kalpleriyle (x 288–316, y 4–12) çakışıyordu; x, boyut aynı |

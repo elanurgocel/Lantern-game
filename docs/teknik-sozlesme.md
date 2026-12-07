@@ -127,10 +127,33 @@ export class Girdi {
   eylemBirakildi(eylem): boolean  // bu adımda bir tuşu bırakıldı
   yatayYon(): -1 | 0 | 1          // sag - sol; ikisi de basılıysa 0
   oyuncuGirdisi(): OyuncuGirdisi  // bölüm 5.2
-  olayBagla(hedef /* window */, { ilkEtkilesim?: () => void } = {}): () => void   // keydown/keyup/blur/pointerdown
+  // Dokunmatik (2.3.1):
+  parmakIndi(id, x, y, dugmeler = DOKUNMATIK.DUGMELER): void      // x,y iç koordinat
+  parmakHareket(id, x, y, dugmeler = DOKUNMATIK.DUGMELER): void
+  parmakKalktu(id): void                                           // pointerup ve pointercancel
+  dokunmatikEtkin(): boolean                                       // ilk touch parmakIndi'den beri true
+  basiliDugmeler(): Set<string>                                    // şu an parmakla basılı düğme adları (yeni Set)
+  olayBagla(hedef /* window */, secenek?: {
+    ilkEtkilesim?: () => void, etkilesim?: () => void,
+    tuval?: { width, height, getBoundingClientRect }, icGenislik?: number, icYukseklik?: number, dugmeler?: object
+  }): () => void   // keydown/keyup/blur/pointerdown/pointermove/pointerup/pointercancel/touchstart/touchmove
 }
+export const DUGME_KODLARI: { sol:"ArrowLeft", sag:"ArrowRight", asagi:"ArrowDown", zipla:"Space", duraklat:"Escape", baslik:"KeyQ", ses:"KeyM" }
+export const BOS_DOKUNUS_KODU = "Enter"
+export function istemcidenIce(clientX, clientY, rect: {left,top,width,height}, icGenislik, icYukseklik): { x, y }
+export function dugmeBul(x, y, dugmeler: Record<string,{x,y,genislik,yukseklik}>): string | null
 ```
 Tanımsız tuş hiçbir eylemi etkilemez (KO-61). `olayBagla` oyun tuşlarında `preventDefault` çağırır (sayfa kaymasın) ve ilk `keydown`/`pointerdown`'da `ilkEtkilesim`'i bir kez çağırır; `main.js` bunda `olaylar.yayimla(OLAY.KULLANICI_ETKILESIMI)` yapar. `blur`'da tüm tuşlar bırakılır. Aynı adımda basılıp bırakılan tuş: `tusBasildi` ve `tusBirakildi` true, `tusBasili` false.
+
+### 2.3.1 Dokunmatik girdi (telefon/tablet)
+Düğme yerleşimi `src/ayarlar.js` `DOKUNMATIK.DUGMELER` (iç çözünürlük 320x180 koordinatları; `sol, sag, asagi, zipla, duraklat, ses, baslik`), saydamlık `DOKUNMATIK.SAYDAMLIK` / `BASILI_SAYDAMLIK`.
+- **Taklit**: her düğme klavye kodu taklit eder (`DUGME_KODLARI`). Hiçbir düğmeye denk gelmeyen dokunuş `Enter` taklit eder (`BOS_DOKUNUS_KODU`). Sanal basışlar klavyeyle AYNI basılı kümesine ve kenar algılamasına gider: `tusBasildi/tusBirakildi/eylem*` davranışı değişmez. Bir kodu hem klavye hem parmak(lar) tutuyorsa kod hepsi bırakılana kadar basılı kalır (`tusBasildi` yalnızca basılı olmayandan basılıya geçişte; `tusBirakildi` yalnızca tamamen bırakılınca).
+- **Pointer Events**: yalnızca `pointerType === "touch"` düğme işler ve yalnızca `olayBagla`'ya `tuval` verilirse. İlk touch `pointerdown`'da `dokunmatikEtkin()` true olur; fare/kalem asla etkinleştirmez. Parmak başına `pointerId` izlenir. Düğmeyle başlayan parmak başka düğme bölgesine kayarsa eski kod bırakılır, yeni basılır; düğme dışına kayarsa yalnızca bırakılır (Enter ÜRETMEZ). Düğme dışında inen parmak `Enter`'ı yalnızca inme anında basar, kalkınca (ya da `pointercancel`) bırakır; kaydırma bir şey değiştirmez. `blur` tüm klavye ve parmak basışlarını bırakır.
+- **Dinleyiciler** `hedef`'e (window; letterbox dahil tüm sayfa) bağlanır. Touch `pointerdown/move/up` ve `touchstart/touchmove` (`{ passive: false }`) için `preventDefault` çağrılır. `ilkEtkilesim`/`etkilesim` (ses kilidi) pointerdown ve pointerup'ta, dokunmatikte de, aynen çağrılır.
+- **Koordinat**: `istemcidenIce`: `x = (clientX - rect.left) * icGenislik / rect.width` (y benzer); `rect` boyutu 0 ise `{x:-1,y:-1}`. `dugmeBul`: `x0 <= x < x0+genislik`, `y0 <= y < y0+yukseklik`; çakışmada nesne sırasındaki ilk düğme; hiçbiri yoksa `null`. `rect` = `tuval.getBoundingClientRect()`, iç boyut = `icGenislik/icYukseklik` (verilmezse `tuval.width/height`).
+- **Bağlama (oynanis-programcisi, main.js)**: `girdi.olayBagla(window, { ilkEtkilesim, tuval: <#oyun> })`. Yalnızca bu çağrıya `tuval` eklenir.
+- **Çizim (arayuz-programcisi, src/ui/)**: `girdi.dokunmatikEtkin()` true ise düğmeleri `DOKUNMATIK.DUGMELER` dikdörtgenlerinde çizer; `girdi.basiliDugmeler().has(ad)` ise `BASILI_SAYDAMLIK`, değilse `SAYDAMLIK`. `baslik` yalnızca duraklatmada çizilir ve etkindir (oyun mantığı zaten `BASLIGA_DON`'u yalnızca orada dinler). Çizim parametresi olarak girdi/durum geçirilir; ui `window` kullanmaz.
+- **index.html**: viewport `user-scalable=no`, `touch-action: none`, `user-select: none`, `overscroll-behavior: none`; dik + `pointer: coarse` iken tam ekran `#yatayUyari` ("Cihazı yatay çevirin"), masaüstünde görünmez. Ölçek (ekran.js) 844x390 ve 667x375'te 2x verir.
 
 ### 2.4 sahne.js
 
@@ -895,3 +918,4 @@ Faz 2 sonrası kararlar:
 | 2026-12-07 | Karar 13: `kameraOdakla` `KAMERA.YUKARI_BAKIS_OFSETI`'ni uygular (kodla zaten uyumlu; yalnızca belgelendi) | Eksik belge | engine/kamera, test |
 | 2026-12-07 | Karar 14: son bölümde `bolum_bitti` çalmaz, yalnızca `oyun_bitti` (kodla uyumlu); 13. bölüm KO-65 satırı netleştirildi | İki yer çelişiyordu | audio, game, test |
 | 2026-12-07 | EL-07 (denetçi kararı, kullanıcı onayı): 7.4 `hasarUygula` dokunulmazken `sivri` kaynağında ve `vy >= 0` ise `sivriKayaZiplat` çağırır (can/ışık/sayaç/vx değişmez, olay yok, `false` döner); imza ve `nesneler.js` çağrı tarafı aynı | Geri tepmeyle sivri kayaya itilen dokunulmaz oyuncu kayada takılıp ikinci hasar almasın | game (hasar.js: oynanis-programcisi), test |
+| 2026-12-07 | Dokunmatik girdi (kullanıcı isteği, denetçi kararı): 2.3 `Girdi`'ye `parmakIndi/parmakHareket/parmakKalktu/dokunmatikEtkin/basiliDugmeler`, `olayBagla` seçenekleri; `DUGME_KODLARI`, `BOS_DOKUNUS_KODU`, `istemcidenIce`, `dugmeBul`; yeni 2.3.1; `index.html` viewport/CSS/`#yatayUyari`; `DOKUNMATIK` ayar grubu (oyun-tasarimcisi) | Telefon/tablette oynama | engine/girdi, index.html, game (main.js: `tuval` geçirilecek), ui (düğme çizimi), test |

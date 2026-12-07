@@ -2,10 +2,17 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Fener: Karanlık Mağara</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #0b0d17; overflow: hidden; }
+    html, body {
+      margin: 0; height: 100%; background: #0b0d17; overflow: hidden;
+      touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
     body { display: flex; align-items: center; justify-content: center; }
     /* İç çözünürlük 320x180; görüntü boyutunu tam sayı katıyla src/engine/ekran.js ayarlar. */
     #oyun {
@@ -15,6 +22,20 @@
       image-rendering: pixelated;
       background: #0b0d17;
       outline: none;
+      touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    /* Yalnızca dokunmatik cihazda dik tutulurken görünür; masaüstünde asla. */
+    #yatayUyari {
+      display: none;
+      position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 10;
+      align-items: center; justify-content: center; text-align: center;
+      background: #0b0d17; color: #f4f4f4;
+      font: 20px/1.5 monospace; padding: 24px; box-sizing: border-box;
+    }
+    @media (orientation: portrait) and (pointer: coarse) {
+      #yatayUyari { display: flex; }
     }
     #uyari {
       display: none;
@@ -28,6 +49,7 @@
 <body>
   <canvas id="oyun" width="320" height="180" tabindex="0"></canvas>
   <div id="uyari" role="alert"></div>
+  <div id="yatayUyari" role="alert">Cihazı yatay çevirin</div>
   <noscript>Bu oyun JavaScript gerektirir.</noscript>
   <!-- Modül olmayan küçük betik: sayfa file:// ile açılırsa ya da modül yüklenemezse ipucu gösterir. -->
   <script>
