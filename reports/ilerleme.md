@@ -218,3 +218,11 @@ Dalga A sonuçları:
   - arayuz-programcisi: sabitleri ayarlardan alma.
   - piksel-sanatcisi: aynaX değeri.
 - test-muhendisi'ne sözleşmedeki değişikliklerin listesi gönderildi.
+
+### Faz 5 tur 1 kapanışı (2026-12-07)
+- test-muhendisi, statik.test.js içindeki 2 kural testini düzeltti. Yalnızca tests/statik.test.js değişti.
+  - Dosya adı denetimi: reports/ altındaki .md dosyaları muaf tutuldu. Başka bir istisna eklenmedi.
+  - Dış kaynak denetimi: artık yalnızca kaynak yükleyen yerlere bakıyor (script/link/img src-href, import/from, CSS url/@import). Bu denetim `disKaynaklar` yardımcısıyla yapılıyor ve yardımcının kendi testi var. index.html'deki localhost ipucu metni serbest.
+  - Bilinen sınır: script içindeki dinamik fetch ya da Worker adresleri bu denetimle yakalanmaz.
+- Denetçi doğrulaması: `npm test` çalıştırıldı, 492 testin 492'si geçti, başarısız test yok.
+- Oyun testi: kullanıcı sorun bildirmedi (bkz. oyun-testi.md). Faz 5 tur 1 kapandı.

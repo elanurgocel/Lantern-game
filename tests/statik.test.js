@@ -158,6 +158,8 @@ test("CLAUDE.md: tests/ dışında adı 'test' ile başlayan ya da biten dosya y
     const g = goreli(d);
     const ad = basename(d);
     const testlerde = g.startsWith("tests/");
+    // Denetçi kararı: yalnızca reports/ altındaki Markdown raporları muaf (ör. reports/test.md).
+    if (g.startsWith("reports/") && ad.endsWith(".md")) continue;
     if (!testlerde && testMi(ad)) sorunlar.push(`${g}: tests/ dışında 'test' adı`);
     if (testlerde && testMi(ad) && !/\.test\.js$/.test(ad)) sorunlar.push(`${g}: tests/ içinde yardımcı/diğer dosya 'test' adı taşıyor`);
     if (testlerde && /\.test\.js$/.test(ad) && dirname(g) !== "tests") sorunlar.push(`${g}: alt klasörde test dosyası (yalnızca tests/*.test.js bekleniyor)`);
@@ -174,9 +176,32 @@ test("package.json: test betiği node --test ile tests/**/*.test.js'i çalışt�
   assert.equal(Object.keys(p.dependencies ?? {}).length + Object.keys(p.devDependencies ?? {}).length, 0, "harici bağımlılık yok");
 });
 
+/** Kaynak yükleyen yerlerde (src/href öznitelikleri, import/from, CSS url/@import) dış adresleri döndürür; düz metin yok sayılır. */
+export function disKaynaklar(html) {
+  const adres = String.raw`(?:https?:)?\/\/`;
+  const desenler = [
+    new RegExp(String.raw`<(?:script|link|img|iframe|source|audio|video)\b[^>]*?\b(?:src|href)\s*=\s*["']?\s*(${adres}[^"'\s>]*)`, "gi"),
+    new RegExp(String.raw`\bimport\s*(?:[^"';]*?\bfrom\s*)?\(?\s*["'](${adres}[^"']*)`, "g"),
+    new RegExp(String.raw`\bfrom\s*["'](${adres}[^"']*)`, "g"),
+    new RegExp(String.raw`url\(\s*["']?(${adres}[^"')\s]*)`, "gi"),
+    new RegExp(String.raw`@import\s*["'](${adres}[^"']*)`, "gi"),
+  ];
+  const bulunan = [];
+  for (const d of desenler) for (const m of html.matchAll(d)) bulunan.push(m[1]);
+  return [...new Set(bulunan)];
+}
+
+test("disKaynaklar yardımcısı: dış script/link/import yakalanır, düz metindeki localhost ipucu yakalanmaz", () => {
+  assert.deepEqual(disKaynaklar('<script src="https://cdn.example.com/x.js"></script>'), ["https://cdn.example.com/x.js"]);
+  assert.deepEqual(disKaynaklar('<link rel="stylesheet" href="//cdn.example.com/a.css">'), ["//cdn.example.com/a.css"]);
+  assert.deepEqual(disKaynaklar('<script type="module">import x from "http://a.com/m.js";</script>'), ["http://a.com/m.js"]);
+  assert.deepEqual(disKaynaklar('<style>body{background:url(https://a.com/i.png)}</style>'), ["https://a.com/i.png"]);
+  assert.deepEqual(disKaynaklar('<script type="module" src="./src/main.js"></script><p>python -m http.server, sonra http://localhost:8080 açın</p>'), []);
+});
+
 test("CLAUDE.md: harici kütüphane/derleme adımı yok (index.html yalnızca yerel modül yükler)", () => {
   const html = readFileSync(join(KOK, "index.html"), "utf8");
-  assert.doesNotMatch(html, /https?:\/\//, "harici URL");
+  assert.deepEqual(disKaynaklar(html), [], "harici kaynak yüklemesi");
   assert.match(html, /image-rendering:\s*pixelated/);
   assert.match(html, /type=["']module["']/);
 });
