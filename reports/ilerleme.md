@@ -226,3 +226,14 @@ Dalga A sonuçları:
   - Bilinen sınır: script içindeki dinamik fetch ya da Worker adresleri bu denetimle yakalanmaz.
 - Denetçi doğrulaması: `npm test` çalıştırıldı, 492 testin 492'si geçti, başarısız test yok.
 - Oyun testi: kullanıcı sorun bildirmedi (bkz. oyun-testi.md). Faz 5 tur 1 kapandı.
+
+### EL-07 düzeltmesi (2026-12-07)
+- Sorun: düşman geri tepmesi oyuncuyu sivri kayaya itiyordu. Oyuncu dokunulmazken kayanın içinde kalıyor, dokunulmazlık bitince ikinci hasarı alıyordu.
+- Karar (kullanıcı onayladı): dokunulmazken sivri kaya hasar vermez ama `vy >= 0` ise oyuncuyu sıçratır (`SIVRI_KAYA.ZIPLATMA_HIZI`). Ayarlara yeni sayı eklenmedi.
+- Değişen dosyalar:
+  - oyun-tasarimcisi: tasarım belgesi; yeni kabul ölçütü KO-71 eklendi.
+  - teknik-direktor: sözleşmenin 7.4 bölümü.
+  - oynanis-programcisi: hasar.js ve nesneler.js'teki yorum.
+  - test-muhendisi: dunya.test.js'e KO-71 birim ve senaryo testleri eklendi, izlenebilirlik testi 71 ölçüte göre güncellendi.
+- Denetçi doğrulaması: `npm test` çalıştırıldı, 499 testin 499'u geçti.
+- Kabul edilen sınır: oyuncu girdisizken ve yatay hızı yokken sivri kayanın tam üstüne düşerse yerinde sıçrayıp duruyor; dokunulmazlık bitince (yaklaşık 97. adımda) hasar alıyor. Bu KO-32'ye uygun. Oyuncu 1.5 sn boyunca kontrol sahibi olduğu için yön tuşuyla çıkabilir. Bu yüzden ayrı bir düzeltme yapılmadı.

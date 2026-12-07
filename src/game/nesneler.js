@@ -107,7 +107,7 @@ export function kapiyiDenetle(dunya) {
   return false;
 }
 
-/** Sivri kayaya değilirse hasar uygular (hasarUygula sivri kaya zıplatmasını da yapar); hasar uygulandıysa true. */
+/** Sivri kayaya değilirse hasarUygula çağırır (dokunulmazken de vy >= 0 ise zıplatır); hasar uygulandıysa true. */
 export function sivriKayalariDenetle(dunya) {
   const ok = oyuncuKutusu(dunya.oyuncu);
   for (const s of dunya.sivriKayalar) {

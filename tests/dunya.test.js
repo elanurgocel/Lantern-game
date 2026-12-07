@@ -627,3 +627,136 @@ test("hasarUygula: kaynak 'sivri' dışında geri tepme uygulanır; sönme tetik
   assert.equal(dunya.sonmeSebebi, null, "hasarUygula sönmeyi tetiklemez");
   assert.equal(dunya.oyuncu.geriTepmeAdim, 12);
 });
+
+// ------------------------------------------------------------------ EL-07: dokunulmaz oyuncu + sivri kaya
+
+/** Dokunulmaz (hasar almadan) bir oyuncu üretir: sözleşme oyuncu.js dokunulmazlikBaslat. */
+function dokunulmazYap(dunya, sure = CAN.DOKUNULMAZLIK) {
+  Op.dokunulmazlikBaslat(dunya.oyuncu, sure);
+  assert.ok(Op.oyuncuDokunulmazMi(dunya.oyuncu), "önkoşul: oyuncu dokunulmaz");
+}
+
+test("KO-71/EL-07: dokunulmaz + sivri + vy = 0 -> vy = ZIPLATMA_HIZI, yerde false; can/ışık/sayaç/vx aynı; olay yok; false", () => {
+  const { dunya, kayit } = yeni();
+  dokunulmazYap(dunya);
+  Object.assign(dunya.oyuncu, { vx: 33, vy: 0, yerde: true });
+  const sayac = dunya.oyuncu.dokunulmazlikAdim;
+  const can = dunya.can, isik = dunya.isik;
+  assert.equal(H.hasarUygula(dunya, "sivri", 0), false);
+  assert.equal(dunya.oyuncu.vy, SIVRI_KAYA.ZIPLATMA_HIZI);
+  assert.equal(dunya.oyuncu.yerde, false);
+  assert.equal(dunya.oyuncu.vx, 33);
+  assert.equal(dunya.oyuncu.dokunulmazlikAdim, sayac);
+  assert.equal(dunya.can, can);
+  assert.equal(dunya.isik, isik);
+  assert.equal(kayit.say(OLAY_TABLOSU.OYUNCU_HASAR_ALDI), 0);
+});
+
+test("KO-71/EL-07: dokunulmaz + sivri + vy > 0 (düşüyor) -> vy = ZIPLATMA_HIZI, yerde false; diğer her şey aynı; olay yok", () => {
+  const { dunya, kayit } = yeni();
+  dokunulmazYap(dunya);
+  Object.assign(dunya.oyuncu, { vx: -20, vy: 150, yerde: true });
+  const sayac = dunya.oyuncu.dokunulmazlikAdim;
+  assert.equal(H.hasarUygula(dunya, "sivri", 0), false);
+  assert.equal(dunya.oyuncu.vy, SIVRI_KAYA.ZIPLATMA_HIZI);
+  assert.equal(dunya.oyuncu.yerde, false);
+  assert.equal(dunya.oyuncu.vx, -20);
+  assert.equal(dunya.oyuncu.dokunulmazlikAdim, sayac);
+  assert.equal(dunya.can, CAN.MAKS);
+  assert.equal(dunya.isik, ISIK.BASLANGIC);
+  assert.equal(kayit.say(OLAY_TABLOSU.OYUNCU_HASAR_ALDI), 0);
+});
+
+test("KO-71/EL-07: dokunulmaz + sivri + vy < 0 (zaten yükseliyor) -> hiçbir şey değişmez, false", () => {
+  const { dunya, kayit } = yeni();
+  dokunulmazYap(dunya);
+  Object.assign(dunya.oyuncu, { vx: 5, vy: -90, yerde: false });
+  const once = JSON.stringify(dunya.oyuncu);
+  assert.equal(H.hasarUygula(dunya, "sivri", 0), false);
+  assert.equal(JSON.stringify(dunya.oyuncu), once);
+  assert.equal(dunya.can, CAN.MAKS);
+  assert.equal(dunya.isik, ISIK.BASLANGIC);
+  assert.equal(kayit.say(OLAY_TABLOSU.OYUNCU_HASAR_ALDI), 0);
+});
+
+test("KO-71: sönme sürerken sivri kaya temasında hiçbir şey değişmez (vy dahil), false", () => {
+  for (const dokunulmaz of [false, true]) {
+    const { dunya, kayit } = yeni();
+    if (dokunulmaz) dokunulmazYap(dunya);
+    dunya.sonmeSebebi = "isik";
+    Object.assign(dunya.oyuncu, { vx: 7, vy: 40, yerde: true });
+    const once = JSON.stringify(dunya.oyuncu);
+    assert.equal(H.hasarUygula(dunya, "sivri", 0), false, `dokunulmaz=${dokunulmaz}`);
+    assert.equal(JSON.stringify(dunya.oyuncu), once, `dokunulmaz=${dokunulmaz}: oyuncu değişmemeli`);
+    assert.equal(dunya.can, CAN.MAKS);
+    assert.equal(dunya.isik, ISIK.BASLANGIC);
+    assert.equal(kayit.say(OLAY_TABLOSU.OYUNCU_HASAR_ALDI), 0);
+  }
+});
+
+test("KO-32/KO-71: dokunulmaz + balçık/yarasa -> hiçbir şey değişmez (vy, vx dahil), false", () => {
+  for (const kaynak of ["balcik", "yarasa"]) {
+    const { dunya, kayit } = yeni();
+    dokunulmazYap(dunya);
+    Object.assign(dunya.oyuncu, { vx: 11, vy: 60, yerde: false });
+    const once = JSON.stringify(dunya.oyuncu);
+    assert.equal(H.hasarUygula(dunya, kaynak, Op.oyuncuMerkezi(dunya.oyuncu).x - 10), false, kaynak);
+    assert.equal(JSON.stringify(dunya.oyuncu), once, `${kaynak}: oyuncu değişmemeli`);
+    assert.equal(dunya.can, CAN.MAKS);
+    assert.equal(dunya.isik, ISIK.BASLANGIC);
+    assert.equal(kayit.say(OLAY_TABLOSU.OYUNCU_HASAR_ALDI), 0);
+  }
+});
+
+// Küçük harita: düz zemin (ky=4), tek sivri kaya (kx=11, ky=3: satırdaki indeks 10 + çerçeve). P kx=1, E kx=25.
+const SIVRI_HARITA = bolumYap(["", "", "P.........^.............E"]);
+
+test("KO-71 senaryo: dokunulmaz oyuncu sivri kayanın üstüne düşer; girdi yok; süre boyunca ve sonrasında takılmaz, ikinci hasar almaz", () => {
+  const { dunya, kayit } = yeni(SIVRI_HARITA);
+  const kutu = N.sivriKayaKutusu({ kx: 11, ky: 3 });
+  const oyuncuKutusu = () => ({ x: dunya.oyuncu.x, y: dunya.oyuncu.y, genislik: OYUNCU.KUTU_GENISLIK, yukseklik: OYUNCU.KUTU_YUKSEKLIK });
+  const kesisir = (a, b) => a.x < b.x + b.genislik && a.x + a.genislik > b.x && a.y < b.y + b.yukseklik && a.y + a.yukseklik > b.y;
+  // Kutunun hemen solunda, 20 px yukarıda, sağa doğru hızla (vx 140) düşen oyuncu; kayanın üstünden geçip yere iner.
+  koy(dunya, kutu.x - OYUNCU.KUTU_GENISLIK, kutu.y - OYUNCU.KUTU_YUKSEKLIK - 20, false);
+  dunya.oyuncu.vx = CAN.DUSMAN_GERI_TEPME_X;
+  dokunulmazYap(dunya);
+  const dokunulmazAdim = Math.round(CAN.DOKUNULMAZLIK * ADIM_HZ);
+  let sicramaGoruldu = false;
+  let ilkTemasAdimi = 0;
+  let ardisikTemas = 0, enUzunTemas = 0;
+  for (let n = 1; n <= 400; n++) {
+    const vyOnce = dunya.oyuncu.vy;
+    adimla(dunya);
+    if (dunya.oyuncu.vy <= SIVRI_KAYA.ZIPLATMA_HIZI + 20 && vyOnce >= 0) sicramaGoruldu = true;
+    if (kesisir(oyuncuKutusu(), kutu) && !ilkTemasAdimi) ilkTemasAdimi = n;
+    if (kesisir(oyuncuKutusu(), kutu)) { ardisikTemas++; enUzunTemas = Math.max(enUzunTemas, ardisikTemas); } else ardisikTemas = 0;
+    assert.equal(dunya.can, CAN.MAKS, `adım ${n}: can düşmemeli`);
+    assert.equal(kayit.say(OLAY_TABLOSU.OYUNCU_HASAR_ALDI), 0, `adım ${n}: hasar olayı yok`);
+  }
+  assert.ok(ilkTemasAdimi > 0, "senaryo oyuncuyu sivri kaya hasar kutusuna sokmalı");
+  assert.ok(sicramaGoruldu, "dokunulmazken sivri kayaya değince yukarı sıçrama (vy ≈ ZIPLATMA_HIZI) görülmeli");
+  assert.ok(enUzunTemas <= 12, `oyuncu hasar kutusunda takılı kalmamalı (en uzun kesintisiz temas ${enUzunTemas} adım)`);
+  assert.equal(dunya.isik < ISIK.BASLANGIC, true, "ışık yalnızca zamanla azalır (hasar kaybı yok)");
+  assert.ok(dunya.isik >= ISIK.BASLANGIC - 400 * ZAMAN.ADIM * ISIK.AZALMA_HIZI - 1e-6, "ışık hasar kaybı kadar düşmemeli");
+  assert.ok(400 > dokunulmazAdim, "simülasyon dokunulmazlık süresini aşıyor");
+});
+
+test("KO-71 senaryo: düşman geri tepmesiyle sivri kayaya itilen oyuncu tek hasar alır (düşman); sivri kayadan ikinci hasar yok", () => {
+  const { dunya, kayit } = yeni(SIVRI_HARITA);
+  const kutu = N.sivriKayaKutusu({ kx: 11, ky: 3 });
+  // Sivri kayanın hemen solunda yerde duran oyuncu; düşman solunda -> sağa (sivri kayaya doğru) geri tepme.
+  koy(dunya, kutu.x - OYUNCU.KUTU_GENISLIK - 4, 4 * 16 - OYUNCU.KUTU_YUKSEKLIK);
+  assert.equal(H.hasarUygula(dunya, "balcik", Op.oyuncuMerkezi(dunya.oyuncu).x - 10), true);
+  assert.equal(dunya.can, CAN.MAKS - CAN.HASAR);
+  let kayayaDegdi = false;
+  for (let n = 1; n <= 400; n++) {
+    adimla(dunya);
+    const o = dunya.oyuncu;
+    if (o.x < kutu.x + kutu.genislik && o.x + o.genislik > kutu.x && o.y < kutu.y + kutu.yukseklik && o.y + o.yukseklik > kutu.y) kayayaDegdi = true;
+    assert.equal(dunya.can, CAN.MAKS - CAN.HASAR, `adım ${n}: sivri kayadan ikinci hasar alınmamalı`);
+  }
+  assert.ok(kayayaDegdi, "geri tepme oyuncuyu sivri kaya hasar kutusuna sokmalı (senaryo geçerli)");
+  const olaylar = kayit.bul(OLAY_TABLOSU.OYUNCU_HASAR_ALDI);
+  assert.equal(olaylar.length, 1, "yalnızca düşman hasarı olayı");
+  assert.equal(olaylar[0].yuk.kaynak, "balcik");
+});

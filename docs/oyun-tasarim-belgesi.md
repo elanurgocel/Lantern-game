@@ -96,7 +96,8 @@ aksi halde yarıçap = YARICAP_MIN + (YARICAP_MAX - YARICAP_MIN) * (ışık / IS
 - Hasar kaynakları: sivri kaya (hasar kutusu karo içinde x 2, y 8, 12×8), yarasa, balçık. Hasar yalnızca oyuncu dokunulmaz değilken ve "oynanıyor" durumundayken uygulanır; kutu kesişimi ölçütüdür.
 - **Dokunulmazlık** her hasardan sonra `CAN.DOKUNULMAZLIK` = 1.5 sn (90 adım): hasar alınmaz; sprite `CAN.YANIP_SONME_ARALIGI` = 0.08 sn aralıkla gizlenir/gösterilir. Kristal ve kapı etkileşimleri sürer.
 - **Düşman hasarı geri tepmesi**: `vx = ±CAN.DUSMAN_GERI_TEPME_X` (140; düşman merkezinden oyuncu merkezine doğru yön, eşitse oyuncunun baktığı yönün tersi), `vy = CAN.DUSMAN_GERI_TEPME_Y` (-180); `CAN.GERI_TEPME_KILIDI` = 0.2 sn yatay girdi yok sayılır.
-- **Sivri kaya hasarı**: hasarla birlikte `vy = SIVRI_KAYA.ZIPLATMA_HIZI` (-260 piksel/sn; ~22 piksel yükselir), yatay hıza dokunulmaz, kilit yok. Dokunulmazlık biterken hâlâ sivri kayanın içindeyse yeniden hasar alır.
+- **Sivri kaya hasarı**: hasarla birlikte `vy = SIVRI_KAYA.ZIPLATMA_HIZI` (-260 piksel/sn; ~22 piksel yükselir), yatay hıza dokunulmaz, kilit yok. Dokunulmazlık biterken hâlâ sivri kayanın içindeyse yeniden hasar alır (aşağıdaki sıçratma kuralı nedeniyle bu çok nadirdir, ama kural geçerlidir).
+- **Dokunulmazken sivri kaya**: oyuncu dokunulmazken (ve sönme yokken) sivri kaya hasar kutusuyla kesişir ve `vy >= 0` ise hasar almaz, ancak `vy = SIVRI_KAYA.ZIPLATMA_HIZI` (-260 piksel/sn) uygulanır ve `yerde = false` olur; yatay hız, can, ışık ve dokunulmazlık sayacı değişmez, olay yayımlanmaz, kilit yok. `vy < 0` ise (zaten yükseliyor) hiçbir şey olmaz. Amaç: düşman geri tepmesi oyuncuyu sivri kayaya itse bile oyuncu kayanın içinde takılı kalmaz.
 - **Can 0 ya da ışık 0**: ikisi de "sönme" tetikler (sebep kaydedilir: "can" ya da "ışık"). Sönme sırasında oyuncu donar, düşmanlar durur, dokunulmazlık ve hasar devre dışıdır; ölüm sayacı +1.
 - **Yeniden doğma**: kontrol noktasında (yoksa `P`'de) can `CAN.MAKS`, ışık `ISIK.YENIDEN_DOGMA` = 80, hız 0, `CAN.YENIDEN_DOGMA_DOKUNULMAZLIK` = 1.0 sn dokunulmazlık. Konum: karonun yatay ortası, oyuncu kutusunun altı karonun altı.
 - **Sıfırlananlar**: oyuncu konumu/hızı, can, ışık (80), tüm düşmanlar (başlangıç konumu ve durumu, DEVRIYE), zamanlayıcılar.
@@ -285,7 +286,7 @@ Notasyon: "adım" = 1/60 sn güncelleme. Her ölçüt otomatik test edilebilirdi
 
 **Can ve hasar (bölüm 6)**
 - KO-31: Dokunulmaz olmayan oyuncu sivri kaya hasar kutusuyla kesişirse aynı adımda can 3 → 2, ışık −15, `vy` = -260, dokunulmazlık sayacı = 1.5 sn (90 adım). Karonun üst yarısına değip alt yarıya girmeyen oyuncu hasar almaz (hasar kutusu y 8–16).
-- KO-32: Dokunulmazken sivri kaya, yarasa ya da balçık teması hasar vermez; 90 adım sonra dokunulmazlık biter ve temas sürüyorsa yeni hasar alınır.
+- KO-32: Dokunulmazken sivri kaya, yarasa ya da balçık teması hasar vermez (can ve ışık değişmez; sivri kayanın sıçratması KO-71'de); 90 adım sonra dokunulmazlık biter ve temas sürüyorsa yeni hasar alınır.
 - KO-33: Düşman hasarında `vx` = ±140 (düşmandan uzağa), `vy` = -180; 12 adım (0.2 sn) boyunca yatay girdi `vx`'i artırmaz.
 - KO-34: Hasarda ışık 10 iken hasar alınırsa ışık 0 (negatife inmez) ve "sönme" tetiklenir. Can 1 iken hasar can 0 ve "sönme" (sebep "can") tetikler, ışık ne olursa olsun.
 - KO-35: Sönme durumunda oyuncu ve düşman konumları değişmez; 72 adım (`SONME_ANIMASYONU` 1.2 sn) sonra ölüm ekranına geçilir.
@@ -338,6 +339,7 @@ Notasyon: "adım" = 1/60 sn güncelleme. Her ölçüt otomatik test edilebilirdi
 - KO-68: Aynı güncelleme adımında kapı açık ve oyuncu kapı kutusuyla kesişirken ışık 0'a iniyorsa sonuç `{ sonme: "isik", bolumBitti: false }` olur.
 - KO-69: Son bölümde kapıdan geçince durum BOLUM_SONU'na uğramadan doğrudan OYUN_SONU olur; Bölüm 1 ve 2'de BOLUM_SONU olur.
 - KO-70: Düşman algılama ölçümü oyuncu kutu merkezini kullanır (ışık merkezini değil): yarasa için kutu merkezi uzaklığı tam eşikte algılar, lamba ofseti (x 2.0, y -7.5 px) sonucu değiştirmez.
+- KO-71: Dokunulmaz (ve sönme yok) oyuncu sivri kaya hasar kutusuyla (y 8–16) kesişir ve `vy >= 0` ise aynı adımda `vy` = -260 (`SIVRI_KAYA.ZIPLATMA_HIZI`), `yerde` = false; `vx`, can, ışık ve dokunulmazlık sayacı aynı kalır, olay yayımlanmaz. `vy < 0` iken `vy` ve diğer tüm değerler değişmez.
 
 ## 14. Elle doğrulanacaklar ve oyun testi soruları
 
@@ -355,6 +357,8 @@ Notasyon: "adım" = 1/60 sn güncelleme. Her ölçüt otomatik test edilebilirdi
 - Bölüm 1 hareketi ve ışığı öğretiyor mu; Bölüm 2'de düşmanlar kademeli tanıtılıyor mu; Bölüm 3 hepsini birleştirirken aşırı zor mu?
 - Toplam oynanış 10–15 dakikaya düşüyor mu?
 - Kapı için kristal gereksinimi hedef olarak anlaşılır mı?
+
+- EL-07: çözüldü: dokunulmazken sivri kaya sıçratır (bölüm 6, KO-71).
 
 ## 15. Kapsam dışı
 
@@ -379,3 +383,4 @@ Notasyon: "adım" = 1/60 sn güncelleme. Her ölçüt otomatik test edilebilirdi
 | 2026-12-07 | Kontrol noktası güvenli alanı (bölüm 9) | "ilk 6 karo" belirsiz → iki yön, `C` dahil, `\|dx\| ≤ 5` (6. karo hariç), `^`/`S` için `\|dy\| ≤ 1`, `B` için `\|dy\| ≤ 4` | Test AÇIK SORU; mevcut test okumasıyla aynı, harita değişmez. KO numarası değişmedi |
 | 2026-12-07 | `HAREKET.MAKS_DUSME_HIZI` yorumu | "30 px/adım" → "480/60 = 8 px/adım" | Teknik inceleme B6; değer değişmedi |
 | 2026-12-07 | `EKRANLAR.*` | (yok, ui modülünde) → IPUCU 0.6 sn, KARARTMA 0.7/0.8/0.85/0.88, ışıltı 56/42/28 px, 0.05/0.08/0.12, nefes 2 px, 2 rad/sn | Faz 2 soru 2; değerler aynı |
+| 2026-12-07 | Dokunulmazken sivri kaya (EL-07) | hasar yok, sıçratma yok → hasar yok, `vy` = -260 (`SIVRI_KAYA.ZIPLATMA_HIZI`), `yerde` = false | Düşman geri tepmesi oyuncuyu sivri kayaya itince kayada takılıp dokunulmazlık bitince ikinci hasar alıyordu. Yeni sayı yok; KO-71 eklendi, KO-32 metni uyumlandı |

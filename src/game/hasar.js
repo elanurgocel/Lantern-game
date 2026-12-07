@@ -4,7 +4,11 @@ import { OLAY } from "../engine/olaylar.js";
 import { dokunulmazlikBaslat, geriTepmeUygula, oyuncuDokunulmazMi, sivriKayaZiplat } from "../player/oyuncu.js";
 
 /**
- * Oyuncuya hasar uygular. Dokunulmazsa ya da sönme sürüyorsa hiçbir şey değişmez ve false döner.
+ * Oyuncuya hasar uygular.
+ * - Sönme sürüyorsa (sonmeSebebi !== null) hiçbir şey değişmez, false döner.
+ * - Oyuncu dokunulmazsa hasar uygulanmaz ve false döner; ancak kaynak "sivri" ve oyuncu
+ *   aşağı doğru ya da duruyorsa (vy >= 0) sivriKayaZiplat çağrılır (can, ışık, dokunulmazlık,
+ *   vx ve olaylar değişmez).
  * Sönmeyi tetiklemez; bunu dunyaAdimla yapar.
  * @param {object} dunya
  * @param {"sivri"|"yarasa"|"balcik"} kaynak
@@ -12,7 +16,11 @@ import { dokunulmazlikBaslat, geriTepmeUygula, oyuncuDokunulmazMi, sivriKayaZipl
  * @returns {boolean} hasar uygulandı mı
  */
 export function hasarUygula(dunya, kaynak, kaynakMerkezX) {
-  if (oyuncuDokunulmazMi(dunya.oyuncu) || dunya.sonmeSebebi !== null) return false;
+  if (dunya.sonmeSebebi !== null) return false;
+  if (oyuncuDokunulmazMi(dunya.oyuncu)) {
+    if (kaynak === "sivri" && dunya.oyuncu.vy >= 0) sivriKayaZiplat(dunya.oyuncu);
+    return false;
+  }
   dunya.can -= kaynak === "sivri" ? SIVRI_KAYA.HASAR : CAN.HASAR;
   dunya.isik = Math.max(0, dunya.isik - ISIK.HASAR_KAYBI);
   dokunulmazlikBaslat(dunya.oyuncu, CAN.DOKUNULMAZLIK);
